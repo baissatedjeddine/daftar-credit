@@ -111,7 +111,7 @@ document.documentElement.lang=x;document.documentElement.dir=x=='ar'?'rtl':'ltr'
 $('h').textContent=T('title');$('q').placeholder=T('search');$('q').setAttribute('aria-label',T('search'));$('trashBtn').textContent=T('trash');$('lang').value=x;paint();['exp','imp'].forEach(k=>$(k).textContent=T(k));fillCur();render()}
 let data=[];
 try{data=JSON.parse(localStorage.getItem(KEY))||[]}catch(e){}
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(data))}catch(e){alert(T('fail'))}render()};
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(data))}catch(e){alert(T('fail'))}render();dispatchEvent(new Event('daftar-saved'))};
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const balance=c=>Math.round(c.ops.reduce((s,o)=>s+o.v,0)*1000)/1000;
 const today=()=>new Date().toLocaleDateString('en-CA');
@@ -209,7 +209,7 @@ $('list').onclick=e=>{const m=e.target.closest('[data-m]');if(m)return showMine(
 $('exp').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(data)],{type:'application/json'}));a.download='daftar-'+today()+'.json';a.click()};
 $('imp').onclick=()=>$('file').click();
 $('file').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
-let list;try{list=JSON.parse(await f.text()).map(c=>({id:Number(c.id),name:String(c.name),phone:String(c.phone||''),due:/^\d{4}-\d\d-\d\d$/.test(c.due)?c.due:'',deleted:!!c.deleted,pin:!!c.pin,ops:c.ops.map(o=>({items:Array.isArray(o.items)?o.items.map(x=>({n:String(x.n),q:Number(x.q)||0,p:Number(x.p)||0,g:String(x.g||'')})):undefined,f:!!o.f,v:Number(o.v)||0,t:/^\d{4}-\d\d-\d\d$/.test(o.t)?o.t:''}))}))}catch(x){return alert(T('badfile'))}
+let list;try{list=JSON.parse(await f.text()).map(c=>({id:Number(c.id),name:String(c.name),phone:String(c.phone||''),due:/^\d{4}-\d\d-\d\d$/.test(c.due)?c.due:'',deleted:!!c.deleted,pin:!!c.pin,share:/^[a-f0-9]{32}$/.test(c.share)?c.share:undefined,ops:c.ops.map(o=>({items:Array.isArray(o.items)?o.items.map(x=>({n:String(x.n),q:Number(x.q)||0,p:Number(x.p)||0,g:String(x.g||'')})):undefined,f:!!o.f,v:Number(o.v)||0,t:/^\d{4}-\d\d-\d\d$/.test(o.t)?o.t:''}))}))}catch(x){return alert(T('badfile'))}
 if(confirm(T('ask'))){data=list;save()}};
 $('rSeller').onclick=()=>{me.role='seller';saveMe()};
 $('rBuyer').onclick=()=>{me.role='buyer';saveMe()};
@@ -455,7 +455,7 @@ const info=(t,b)=>{history.state?.sheet;sheet(`<h3>${t}</h3><p style="line-heigh
 const items=()=>[
 ['💾',T('exp'),()=>$('exp').click(),1],['📥',T('imp'),()=>$('imp').click(),1],['🗑️',T('trash'),()=>$('trashBtn').click(),1],
 ['ℹ️',p(['حول التطبيق','About','À propos','Acerca de']),()=>info('Credit',p(['دفتر الديون للتجار وزبائنهم.<br>• ديون ودفعات ومواعيد سداد<br>• مشتريات بمجموع تلقائي<br>• وصل صورة وPDF<br>• تذكير واتساب والتقويم<br>• قفل برمز أو بصمة<br>• يعمل بدون إنترنت<br>• البيانات محفوظة على هاتفك فقط، فاحفظ نسخة منها دوريًا.','A credit book for shopkeepers and customers: debts, payments, due dates, purchases, receipts, reminders, lock, offline. Data stays on your phone, so back it up regularly.','Carnet de crédit : dettes, paiements, échéances, achats, reçus, rappels, verrou, hors ligne. Les données restent sur votre téléphone : sauvegardez-les.','Libreta de fiado: deudas, pagos, plazos, compras, recibos, avisos, bloqueo, sin conexión. Los datos están en tu teléfono: haz copias.']))],
-['🤝',p(['المساعدة والدعم','Help and support','Aide','Ayuda']),()=>info(p(['المساعدة والدعم','Help and support','Aide','Ayuda']),`<a href="https://github.com/baissatedjeddine" target="_blank" style="color:var(--main)">GitHub: baissatedjeddine</a>`)],
+['🤝',p(['المساعدة والدعم','Help and support','Aide','Ayuda']),()=>info(p(['المساعدة والدعم','Help and support','Aide','Ayuda']),`<a href="mailto:baissatedjeddine@gmail.com" target="_blank" rel="noopener" dir="ltr" style="display:block;color:inherit;text-decoration:none;background:var(--soft);border-radius:99px;padding:8px 16px;margin-top:8px">✉️ baissatedjeddine@gmail.com</a><a href="https://wa.me/213798724892" target="_blank" rel="noopener" dir="ltr" style="display:block;color:inherit;text-decoration:none;background:var(--soft);border-radius:99px;padding:8px 16px;margin-top:8px">💬 WhatsApp: +213798724892</a><a href="https://instagram.com/baissa_tadjeddine" target="_blank" rel="noopener" dir="ltr" style="display:block;color:inherit;text-decoration:none;background:var(--soft);border-radius:99px;padding:8px 16px;margin-top:8px">📸 Instagram: baissa_tadjeddine</a><a href="https://www.facebook.com/search/top?q=baissa%20tadjeddine" target="_blank" rel="noopener" dir="ltr" style="display:block;color:inherit;text-decoration:none;background:var(--soft);border-radius:99px;padding:8px 16px;margin-top:8px">👤 Facebook: baissa tadjeddine</a>`)],
 ['🚪',p(['تسجيل الخروج','Sign out','Déconnexion','Cerrar sesión']),()=>{if(!me.pw&&!me.guid)return alert(p(['أنشئ حسابًا بكلمة مرور أولًا','Create a password account first','Créez d’abord un compte','Crea primero una cuenta']));try{sessionStorage.setItem('daftar-out','1')}catch(e){}location.reload()}]];
 const fillHub=()=>{if(!$('h1')||$('hub').querySelector('.more'))return;items().forEach(([i,t,f,seller])=>{if(seller&&me.role=='buyer')return;const b=document.createElement('button');b.className='more';b.textContent=i+' '+t;b.onclick=f;$('hub').append(b)})};
 new MutationObserver(fillHub).observe($('hub'),{childList:true});
@@ -467,7 +467,7 @@ new MutationObserver(fillHub).observe($('hub'),{childList:true});
 const p=a=>a[L.indexOf(lang)],V='https://www.gstatic.com/firebasejs/10.12.2/';
 const config={apiKey:'AIzaSyBmHVStx1rvTcAPpu2dIXR49_aV77Jo344',authDomain:'daftar-credit-91f8e.firebaseapp.com',projectId:'daftar-credit-91f8e',storageBucket:'daftar-credit-91f8e.firebasestorage.app',messagingSenderId:'175303640100',appId:'1:175303640100:web:d6f010215c1e21442104b1'};
 let fb=null;
-const load=()=>Promise.all([import(V+'firebase-app.js'),import(V+'firebase-auth.js')]).then(([a,u])=>{fb={u,auth:u.getAuth(a.initializeApp(config))}}).catch(()=>{});
+const load=()=>Promise.all([import(V+'firebase-app.js'),import(V+'firebase-auth.js')]).then(([a,u])=>{fb={u,auth:u.getAuth(a.initializeApp(config))};window.dfb=fb;dispatchEvent(new Event('dfb'))}).catch(()=>{});
 load();
 async function google(){
 if(!fb){load();return alert(p(['تحقق من الإنترنت ثم اضغط مرة أخرى','Check your connection and tap again','Vérifiez la connexion et réessayez','Revisa la conexión e inténtalo']))}
@@ -487,5 +487,70 @@ new MutationObserver(()=>{if(!$('h1')||$('gl'))return;const b=document.createEle
 })();
 </script>
 <style>button,input,select,.glass button#ag,.glass button#gg,.ig .glass input,.ig>button#ax,.over>button{border-radius:999px!important}.item,#hub button,#bar,.roles button{border-radius:34px!important}.av{border-radius:50%!important}#add{border-radius:50%!important}.sw,.key{border-radius:50%!important}.key.ok{border-radius:999px!important}dialog{border-radius:40px 40px 0 0}header{border-radius:0 0 44px 44px}</style>
+<script>
+(()=>{
+const p=a=>a[L.indexOf(lang)],get=k=>{try{return localStorage.getItem(k)}catch(e){return null}},put=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
+let ref=null,S2=null,timer=0,failed='';
+const label=()=>'☁️ '+(failed?p(['تعذر النسخ السحابي','Cloud backup failed','Échec de la sauvegarde','Falló la copia'])+' ('+failed+')':ref&&get('daftar-synced')?p(['آخر نسخ سحابي: ','Last cloud backup: ','Dernière sauvegarde : ','Última copia: '])+get('daftar-synced'):p(['النسخ السحابي: سجّل بحساب Google','Cloud backup: sign in with Google','Sauvegarde : connectez Google','Copia: entra con Google']));
+const show=()=>{const b=$('cl');if(b)b.textContent=label()};
+const fail=e=>{failed=e.code||'offline';show()};
+async function push(){if(!ref)return;try{await S2.setDoc(ref,{data:JSON.stringify(data),mine:get('daftar-mine')||'[]',updated:Date.now()});failed='';put('daftar-synced',new Date().toLocaleString(LOC[lang]));show()}catch(e){fail(e)}}
+/* pull and merge first, so an empty phone never overwrites the cloud */
+async function start(user){ref=null;if(!user||user.uid!=me.guid)return show();
+try{S2=window.dstore||await import('https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-lite.js');
+const r=S2.doc(S2.getFirestore(window.dfb.auth.app),'users',user.uid),snap=await S2.getDoc(r);
+if(snap.exists()){const c=snap.data(),all=new Map(JSON.parse(c.data||'[]').map(x=>[x.id,x]));
+data.forEach(x=>{const o=all.get(x.id);if(!o||x.ops.length>=o.ops.length)all.set(x.id,x)});data=[...all.values()];
+if(!mine.length){mine=JSON.parse(c.mine||'[]');put('daftar-mine',JSON.stringify(mine))}}
+ref=r;failed='';save()}catch(e){fail(e)}}
+const listen=()=>window.dfb.u.onAuthStateChanged(window.dfb.auth,u=>setTimeout(()=>start(u),300));
+window.dfb?listen():addEventListener('dfb',listen,{once:true});
+addEventListener('daftar-saved',()=>{clearTimeout(timer);timer=setTimeout(push,1500)});
+addEventListener('online',()=>{if(ref)push();else if(window.dfb)start(window.dfb.auth.currentUser)});
+new MutationObserver(()=>{if(!$('h1')||$('cl'))return;const b=document.createElement('button');b.id='cl';b.textContent=label();b.onclick=()=>ref?push():window.dfb&&start(window.dfb.auth.currentUser);$('hub').append(b)}).observe($('hub'),{childList:true});
+})();
+</script>
+<style>header{border-radius:44px!important;margin-top:10px}</style>
+<script>
+(()=>{
+const p=a=>a[L.indexOf(lang)],sent={};
+async function db(){if(!window.dfb)throw{code:'offline'};const S2=window.dstore||await import('https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-lite.js');return{S2,ref:k=>S2.doc(S2.getFirestore(window.dfb.auth.app),'shares',k)}}
+const uid=()=>window.dfb?.auth.currentUser?.uid;
+/* seller: publish linked customers */
+async function publish(){if(!uid())return;const{S2,ref}=await db();
+for(const c of data.filter(x=>x.share&&!x.deleted)){const body=JSON.stringify({s:me.name,p:me.phone,b:balance(c),c:cur,due:c.due,ops:c.ops.slice(-20)});if(sent[c.share]==body)continue;await S2.setDoc(ref(c.share),{owner:uid(),data:body,updated:Date.now()});sent[c.share]=body}}
+let timer=0;addEventListener('daftar-saved',()=>{clearTimeout(timer);timer=setTimeout(()=>publish().catch(()=>{}),1500)});
+const oldShow=show;
+show=c=>{oldShow(c);$('a').insertAdjacentHTML('beforebegin','<div class="row"><button class="ok" id="lk">🔗 '+p(['ربط المدين (إشعارات)','Link debtor (alerts)','Lier le débiteur','Vincular deudor'])+'</button></div>');
+$('lk').onclick=async()=>{if(!uid())return alert(p(['اربط حساب Google أولًا من صفحة حسابي','Link your Google account first','Liez d’abord votre compte Google','Vincula primero tu cuenta Google']));
+if(!me.name)return alert(T('needname'));
+if(!c.share){c.share=[...crypto.getRandomValues(new Uint8Array(16))].map(b=>b.toString(16).padStart(2,'0')).join('');save()}
+try{await publish()}catch(e){return alert('✗ '+(e.code||e.message))}
+const text=me.name+'\nDKL:'+c.share,num=c.phone.replace(/\D/g,'').replace(/^0/,'213');
+$('lk').textContent='📤 WhatsApp';$('lk').onclick=()=>window.open('https://wa.me/'+num+'?text='+encodeURIComponent(text))}};
+/* buyer: link with a code, then watch for changes */
+const store=()=>{try{localStorage.setItem('daftar-mine',JSON.stringify(mine))}catch(e){}};
+const notify=body=>{if(window.Notification&&Notification.permission=='granted')navigator.serviceWorker?.ready.then(r=>r.showNotification('Credit',{body,icon:'icon-192.png'}));else alert(body)};
+async function read(k){const{S2,ref}=await db(),s=await S2.getDoc(ref(k));if(!s.exists())throw{code:'not-found'};const o=JSON.parse(s.data().data);
+return{k,s:String(o.s),p:String(o.p||''),b:Number(o.b)||0,c:/^[A-Z]{3}$/.test(o.c)?o.c:'DZD',due:String(o.due||''),at:today(),ops:o.ops.map(x=>({v:Number(x.v)||0,t:String(x.t)}))}}
+let busy=false;
+async function watch(){if(me.role!='buyer'||busy)return;busy=true;
+for(const old of mine.filter(x=>x.k)){try{const n=await read(old.k);n.warned=old.warned;
+if(n.b>old.b)notify(n.s+': '+p(['دين جديد، الباقي ','New debt, balance ','Nouvelle dette, solde ','Nueva deuda, saldo '])+money(n.b,n.c));
+else if(n.b<old.b)notify(n.s+': '+p(['تم تسجيل دفعة، الباقي ','Payment recorded, balance ','Paiement noté, solde ','Pago anotado, saldo '])+money(n.b,n.c));
+if(n.due&&n.due!=old.due)notify(n.s+': '+T('due')+n.due);
+if(n.due&&n.due<today()&&n.b>0&&n.warned!=today()){n.warned=today();notify(n.s+': '+p(['تأخرت عن موعد السداد','Your payment is overdue','Paiement en retard','Pago atrasado']))}
+mine[mine.indexOf(old)]=n}catch(e){}}
+store();render();busy=false}
+const oldAdd=addStatement;
+addStatement=()=>{oldAdd();const manual=$('go').onclick;
+$('go').onclick=async()=>{const m=$('code').value.match(/DKL:([a-f0-9]{32})/);if(!m)return manual();
+if(window.Notification)Notification.requestPermission();
+try{const n=await read(m[1]);mine=mine.filter(x=>x.k!=n.k&&x.s+x.p!=n.s+n.p);mine.push(n);store();render();$('dlg').close()}catch(e){alert('✗ '+(e.code||e.message))}}};
+setInterval(()=>{if(!document.hidden)watch()},30000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)watch()});
+window.dfb?watch():addEventListener('dfb',watch,{once:true});
+})();
+</script>
 </body>
 </html>
