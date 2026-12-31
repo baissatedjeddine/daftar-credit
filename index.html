@@ -456,10 +456,36 @@ const items=()=>[
 ['💾',T('exp'),()=>$('exp').click(),1],['📥',T('imp'),()=>$('imp').click(),1],['🗑️',T('trash'),()=>$('trashBtn').click(),1],
 ['ℹ️',p(['حول التطبيق','About','À propos','Acerca de']),()=>info('Credit',p(['دفتر الديون للتجار وزبائنهم.<br>• ديون ودفعات ومواعيد سداد<br>• مشتريات بمجموع تلقائي<br>• وصل صورة وPDF<br>• تذكير واتساب والتقويم<br>• قفل برمز أو بصمة<br>• يعمل بدون إنترنت<br>• البيانات محفوظة على هاتفك فقط، فاحفظ نسخة منها دوريًا.','A credit book for shopkeepers and customers: debts, payments, due dates, purchases, receipts, reminders, lock, offline. Data stays on your phone, so back it up regularly.','Carnet de crédit : dettes, paiements, échéances, achats, reçus, rappels, verrou, hors ligne. Les données restent sur votre téléphone : sauvegardez-les.','Libreta de fiado: deudas, pagos, plazos, compras, recibos, avisos, bloqueo, sin conexión. Los datos están en tu teléfono: haz copias.']))],
 ['🤝',p(['المساعدة والدعم','Help and support','Aide','Ayuda']),()=>info(p(['المساعدة والدعم','Help and support','Aide','Ayuda']),`<a href="https://github.com/baissatedjeddine" target="_blank" style="color:var(--main)">GitHub: baissatedjeddine</a>`)],
-['🚪',p(['تسجيل الخروج','Sign out','Déconnexion','Cerrar sesión']),()=>{if(!me.pw)return alert(p(['أنشئ حسابًا بكلمة مرور أولًا','Create a password account first','Créez d’abord un compte','Crea primero una cuenta']));location.reload()}]];
+['🚪',p(['تسجيل الخروج','Sign out','Déconnexion','Cerrar sesión']),()=>{if(!me.pw&&!me.guid)return alert(p(['أنشئ حسابًا بكلمة مرور أولًا','Create a password account first','Créez d’abord un compte','Crea primero una cuenta']));try{sessionStorage.setItem('daftar-out','1')}catch(e){}location.reload()}]];
 const fillHub=()=>{if(!$('h1')||$('hub').querySelector('.more'))return;items().forEach(([i,t,f,seller])=>{if(seller&&me.role=='buyer')return;const b=document.createElement('button');b.className='more';b.textContent=i+' '+t;b.onclick=f;$('hub').append(b)})};
 new MutationObserver(fillHub).observe($('hub'),{childList:true});
 })();
 </script>
+<style>.glass button#gg,#hub button#gl{background:#fff;color:#1f1f1f;border:1px solid #dadce0}.glass button#gg{width:100%;margin-top:10px;border-radius:10px;padding:12px;font-weight:800}#gg b,#gl b{color:#4285f4}</style>
+<script>
+(()=>{
+const p=a=>a[L.indexOf(lang)],V='https://www.gstatic.com/firebasejs/10.12.2/';
+const config={apiKey:'AIzaSyBmHVStx1rvTcAPpu2dIXR49_aV77Jo344',authDomain:'daftar-credit-91f8e.firebaseapp.com',projectId:'daftar-credit-91f8e',storageBucket:'daftar-credit-91f8e.firebasestorage.app',messagingSenderId:'175303640100',appId:'1:175303640100:web:d6f010215c1e21442104b1'};
+let fb=null;
+const load=()=>Promise.all([import(V+'firebase-app.js'),import(V+'firebase-auth.js')]).then(([a,u])=>{fb={u,auth:u.getAuth(a.initializeApp(config))}}).catch(()=>{});
+load();
+async function google(){
+if(!fb){load();return alert(p(['تحقق من الإنترنت ثم اضغط مرة أخرى','Check your connection and tap again','Vérifiez la connexion et réessayez','Revisa la conexión e inténtalo']))}
+try{const{user}=await fb.u.signInWithPopup(fb.auth,new fb.u.GoogleAuthProvider());
+if(me.guid&&me.guid!=user.uid)return alert(p(['هذا ليس الحساب المرتبط بالتطبيق','This is not the linked account','Ce n’est pas le compte lié','No es la cuenta vinculada']));
+me.guid=user.uid;me.email=user.email||me.email;me.name=me.name||user.displayName||'';me.photo=me.photo||user.photoURL||'';saveMe();
+try{sessionStorage.removeItem('daftar-out')}catch(e){}
+document.querySelectorAll('.over').forEach(o=>{if(o.querySelector('#ag'))o.remove()});alert('✓ '+user.email)}
+catch(e){alert(p(['لم يتم الدخول: ','Sign-in failed: ','Échec : ','Error: '])+(e.code||e.message))}}
+const out=()=>{try{return sessionStorage.getItem('daftar-out')}catch(e){return null}};
+function check(){const g=document.querySelector('.over .glass');if(!g||g.querySelector('#gg'))return;
+if(me.guid&&!me.pw&&!out())return g.closest('.over').remove();
+if(me.pw&&!me.guid)return;
+g.insertAdjacentHTML('beforeend','<button id="gg"><b>G</b> '+p(['المتابعة بحساب Google','Continue with Google','Continuer avec Google','Continuar con Google'])+'</button>');g.querySelector('#gg').onclick=google}
+new MutationObserver(check).observe(document.body,{childList:true});check();
+new MutationObserver(()=>{if(!$('h1')||$('gl'))return;const b=document.createElement('button');b.id='gl';b.innerHTML='<b>G</b> '+(me.guid?'✓ '+esc(me.email||''):p(['ربط حساب Google','Link Google account','Lier un compte Google','Vincular Google']));b.onclick=google;$('hub').append(b)}).observe($('hub'),{childList:true});
+})();
+</script>
+<style>button,input,select,.glass button#ag,.glass button#gg,.ig .glass input,.ig>button#ax,.over>button{border-radius:999px!important}.item,#hub button,#bar,.roles button{border-radius:34px!important}.av{border-radius:50%!important}#add{border-radius:50%!important}.sw,.key{border-radius:50%!important}.key.ok{border-radius:999px!important}dialog{border-radius:40px 40px 0 0}header{border-radius:0 0 44px 44px}</style>
 </body>
 </html>
