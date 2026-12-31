@@ -139,7 +139,7 @@ function showMine(x){sheet(`<h3>${esc(x.s)}: ${money(x.b,x.c)}</h3><small>${esc(
 function sendStatement(c,phone){
 if(!me.name)return alert(T('needname'));
 const o={s:me.name,p:me.phone,b:balance(c),c:cur,due:c.due,at:today(),ops:c.ops.slice(-15).map(o=>({v:o.v,t:o.t}))};
-const text=T('send')+'\nDK1:'+btoa(unescape(encodeURIComponent(JSON.stringify(o))));
+const text=`${me.name} ⇦ ${c.name}\n💰 ${money(balance(c))}${c.due?'\n📅 '+T('due')+c.due.split('-').reverse().join('/'):''}\n\nDK1:`+btoa(unescape(encodeURIComponent(JSON.stringify(o))));
 window.open(`https://wa.me/${phone}?text=${encodeURIComponent(text)}`)}
 function render(){
   if(me.role=='buyer')return renderBuyer();
@@ -209,7 +209,7 @@ $('list').onclick=e=>{const m=e.target.closest('[data-m]');if(m)return showMine(
 $('exp').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(data)],{type:'application/json'}));a.download='daftar-'+today()+'.json';a.click()};
 $('imp').onclick=()=>$('file').click();
 $('file').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
-let list;try{list=JSON.parse(await f.text()).map(c=>({id:Number(c.id),name:String(c.name),phone:String(c.phone||''),due:/^\d{4}-\d\d-\d\d$/.test(c.due)?c.due:'',deleted:!!c.deleted,pin:!!c.pin,ops:c.ops.map(o=>({items:Array.isArray(o.items)?o.items.map(x=>({n:String(x.n),q:Number(x.q)||0,p:Number(x.p)||0})):undefined,f:!!o.f,v:Number(o.v)||0,t:/^\d{4}-\d\d-\d\d$/.test(o.t)?o.t:''}))}))}catch(x){return alert(T('badfile'))}
+let list;try{list=JSON.parse(await f.text()).map(c=>({id:Number(c.id),name:String(c.name),phone:String(c.phone||''),due:/^\d{4}-\d\d-\d\d$/.test(c.due)?c.due:'',deleted:!!c.deleted,pin:!!c.pin,ops:c.ops.map(o=>({items:Array.isArray(o.items)?o.items.map(x=>({n:String(x.n),q:Number(x.q)||0,p:Number(x.p)||0,g:String(x.g||'')})):undefined,f:!!o.f,v:Number(o.v)||0,t:/^\d{4}-\d\d-\d\d$/.test(o.t)?o.t:''}))}))}catch(x){return alert(T('badfile'))}
 if(confirm(T('ask'))){data=list;save()}};
 $('rSeller').onclick=()=>{me.role='seller';saveMe()};
 $('rBuyer').onclick=()=>{me.role='buyer';saveMe()};
@@ -311,17 +311,19 @@ const tr=s=>s.split('|')[lang=='ar'?0:1]||'';
 function buy(c){const cart=[];
 sheet(`<h3>🛒 ${esc(c.name)}</h3><select id="cat">${CAT.map((x,i)=>`<option value="${i}">${tr(x[0])}</option>`).join('')}</select><input id="it" list="its" placeholder="${p(['السلعة','Item','Article','Artículo'])}"><datalist id="its"></datalist>
 <div class="row"><input id="qt" inputmode="decimal" placeholder="${p(['الكمية','Quantity','Quantité','Cantidad'])}" value="1"><input id="pr" inputmode="decimal" placeholder="${p(['سعر الوحدة','Unit price','Prix unitaire','Precio'])}"></div><div class="row"><button id="ln">+</button></div><ul id="cart"></ul><h3 id="sum"></h3><div class="row"><button class="ok" id="rec">${T('add')}</button></div>`);
-const fill=()=>$('its').innerHTML=CAT[$('cat').value][1].split(',').filter(Boolean).map(s=>`<option value="${tr(s)}">`).join('');$('cat').onchange=fill;fill();
+const mem=()=>{try{return JSON.parse(localStorage.getItem('daftar-items'))||{}}catch(e){return{}}};
+const fill=()=>$('its').innerHTML=[...new Set([...(mem()[$('cat').value]||[]),...CAT[$('cat').value][1].split(',').filter(Boolean).map(tr)])].map(s=>`<option value="${esc(s)}">`).join('');
+function remember(i,n){const m=mem();m[i]=[...new Set([n,...(m[i]||[])])];try{localStorage.setItem('daftar-items',JSON.stringify(m))}catch(e){}}$('cat').onchange=fill;fill();
 const total=()=>Math.round(cart.reduce((s,x)=>s+x.q*x.p,0)*1000)/1000;
 const draw=()=>{$('cart').innerHTML=cart.map((x,i)=>`<li data-i="${i}"><span>${esc(x.n)} × ${x.q}</span><b>${money(x.q*x.p)} ✕</b></li>`).join('');$('sum').textContent=money(total())};draw();
 const num=id=>Number($(id).value.replace(',','.'));
-$('ln').onclick=()=>{const n=$('it').value.trim(),q=num('qt'),pr=num('pr');if(!n||!(q>0)||!(pr>0))return alert(T('bad'));cart.push({n,q,p:pr});$('it').value=$('pr').value='';$('qt').value=1;draw()};
+$('ln').onclick=()=>{const n=$('it').value.trim(),q=num('qt'),pr=num('pr');if(!n||!(q>0)||!(pr>0))return alert(T('bad'));cart.push({n,q,p:pr,g:tr(CAT[$('cat').value][0])});remember($('cat').value,n);fill();$('it').value=$('pr').value='';$('qt').value=1;draw()};
 $('cart').onclick=e=>{const l=e.target.closest('li');if(l){cart.splice(l.dataset.i,1);draw()}};
 $('rec').onclick=()=>{if(!cart.length)return;c.ops.push({v:total(),t:today(),items:cart});save();show(c)}}
-function receipt(c){const rows=c.ops.slice(-15).flatMap(o=>o.items?o.items.map(x=>[`${x.n} × ${x.q}`,money(x.q*x.p)]):[[`${T(o.v>0?'debt':'paid')} ${o.t}`,money(Math.abs(o.v))]]).slice(-30);
-const cv=document.createElement('canvas');cv.width=720;cv.height=360+rows.length*46;const g=cv.getContext('2d'),r=lang=='ar';g.fillStyle='#fff';g.fillRect(0,0,720,cv.height);g.fillStyle='#10261d';g.direction=r?'rtl':'ltr';
-const line=(a,b,y,s=28)=>{g.font=s+'px Tajawal,sans-serif';g.textAlign=r?'right':'left';g.fillText(a,r?680:40,y,440);g.textAlign=r?'left':'right';g.fillText(b,r?40:680,y,220)};
-line(me.name||'دفتر الكريدي',today(),70,36);line(c.name,c.phone,125);line(c.due?T('due')+c.due:'','',170);rows.forEach((x,i)=>line(x[0],x[1],230+i*46));line('='.repeat(20),'',250+rows.length*46);line(c.name,money(balance(c)),310+rows.length*46,40);return cv}
+function receipt(c){const rows=c.ops.flatMap(o=>o.items?o.items.map(x=>[`${x.g?x.g+' • ':''}${x.n} : ${x.q} × ${money(x.p)}`,money(x.q*x.p)]):[[`${o.f?'✓':T(o.v>0?'debt':'paid')} ${o.t}`,money(Math.abs(o.v))]]);
+const cv=document.createElement('canvas');cv.width=720;cv.height=400+rows.length*46;const g=cv.getContext('2d'),r=lang=='ar';g.fillStyle='#fff';g.fillRect(0,0,720,cv.height);g.fillStyle='#10261d';g.direction=r?'rtl':'ltr';
+const line=(a,b,y,s=26)=>{g.font=s+'px Tajawal,sans-serif';g.textAlign=r?'right':'left';g.fillText(a,r?680:40,y,450);g.textAlign=r?'left':'right';g.fillText(b,r?40:680,y,190)};
+line(me.name||'Credit',today(),70,36);line(c.name,c.phone,125,32);line(c.due?T('due')+c.due.split('-').reverse().join('/'):'','',170);rows.forEach((x,i)=>line(x[0],x[1],240+i*46));line('='.repeat(30),'',260+rows.length*46);line(c.name,money(balance(c)),330+rows.length*46,40);return cv}
 const old=show;
 show=c=>{old(c);$('a').insertAdjacentHTML('beforebegin',`<div class="row"><button class="ok" id="buy">🛒 ${p(['المشتريات','Purchases','Achats','Compras'])}</button><button id="shr">📤 ${p(['وصل صورة','Image receipt','Reçu image','Recibo'])}</button><button id="prt">🖨️ PDF</button></div>`);
 $('buy').onclick=()=>buy(c);
@@ -421,6 +423,42 @@ $('chg').onclick=()=>$('opts').hidden=!$('opts').hidden;
 const load=f.onchange,done=async ev=>{await load(ev);show();$('opts').hidden=true};f.onchange=done;$('cam').onchange=done;
 $('o1').onclick=()=>f.click();$('o2').onclick=()=>$('cam').click();
 $('o3').onclick=()=>{me.name=$('mn').value.trim()||me.name;me.photo='';saveMe();show();$('opts').hidden=true}});
+})();
+</script>
+<style>#dlg #s,#dlg #ms{display:none}</style>
+<script>
+(()=>{
+const d=$('dlg'),v=id=>d.querySelector('#'+id);
+function profile(){if(!v('mn'))return;me.name=v('mn').value.trim();me.phone=v('mp').value.trim();if(v('mm'))me.email=v('mm').value.trim();saveMe()}
+function newCustomer(){const n=v('n');if(!n||!n.value.trim())return;data.push({id:Date.now(),name:n.value.trim(),phone:v('p').value.trim(),due:'',ops:[]});n.value='';save()}
+d.addEventListener('input',e=>{if(['mn','mp','mm'].includes(e.target.id))profile()});
+const open0=sheet;sheet=html=>{newCustomer();if(!d.open)history.pushState({sheet:1},'');open0(html)};
+d.addEventListener('close',()=>{if(d.open)return;newCustomer();const big=$('big');if(big&&!$('hub').hidden)$('nMe').click();if(history.state?.sheet)history.back()});
+addEventListener('popstate',()=>{if(d.open&&!history.state?.sheet)d.close()});
+addEventListener('pagehide',()=>{newCustomer();profile()});
+})();
+</script>
+<style>#dlg .row:has(>.k){display:none}#h3{display:none!important}.dt{display:flex;gap:8px;margin-top:10px}.dt select{margin:0;flex:1}#d{display:none}</style>
+<script>
+(()=>{
+const p=a=>a[L.indexOf(lang)];
+/* system bars follow the app colour */
+const bars=()=>{const c=getComputedStyle(document.documentElement).getPropertyValue('--main').trim();document.querySelector('meta[name=theme-color]').content=c};
+new MutationObserver(bars).observe(document.documentElement,{attributes:true,attributeFilter:['style']});bars();
+/* day / month / year */
+new MutationObserver(()=>{const d=$('d');if(!d||d.dataset.x)return;d.dataset.x=1;const[Y,M,D]=d.value.split('-').map(Number),y0=new Date().getFullYear();
+const sel=(label,list,v)=>`<select aria-label="${label}"><option value="">${label}</option>${list.map(n=>`<option value="${n}" ${n==v?'selected':''}>${n}</option>`).join('')}</select>`,range=(a,n)=>Array.from({length:n},(_,i)=>a+i);
+d.insertAdjacentHTML('afterend',`<div class="dt">${sel(p(['اليوم','Day','Jour','Día']),range(1,31),D)}${sel(p(['الشهر','Month','Mois','Mes']),range(1,12),M)}${sel(p(['السنة','Year','Année','Año']),range(Math.min(y0,Y||y0),6),Y)}</div>`);
+const s=[...d.nextElementSibling.children];s.forEach(e=>e.onchange=()=>{const[a,b,c]=s.map(x=>+x.value);if(!a||!b||!c)return;const max=new Date(c,b,0).getDate(),dd=Math.min(a,max);s[0].value=dd;d.value=`${c}-${String(b).padStart(2,'0')}-${String(dd).padStart(2,'0')}`;d.onchange()})}).observe($('dlg'),{childList:true,subtree:true});
+/* account page: separate entries */
+const info=(t,b)=>{history.state?.sheet;sheet(`<h3>${t}</h3><p style="line-height:2;margin-top:12px">${b}</p>`)};
+const items=()=>[
+['💾',T('exp'),()=>$('exp').click(),1],['📥',T('imp'),()=>$('imp').click(),1],['🗑️',T('trash'),()=>$('trashBtn').click(),1],
+['ℹ️',p(['حول التطبيق','About','À propos','Acerca de']),()=>info('Credit',p(['دفتر الديون للتجار وزبائنهم.<br>• ديون ودفعات ومواعيد سداد<br>• مشتريات بمجموع تلقائي<br>• وصل صورة وPDF<br>• تذكير واتساب والتقويم<br>• قفل برمز أو بصمة<br>• يعمل بدون إنترنت<br>• البيانات محفوظة على هاتفك فقط، فاحفظ نسخة منها دوريًا.','A credit book for shopkeepers and customers: debts, payments, due dates, purchases, receipts, reminders, lock, offline. Data stays on your phone, so back it up regularly.','Carnet de crédit : dettes, paiements, échéances, achats, reçus, rappels, verrou, hors ligne. Les données restent sur votre téléphone : sauvegardez-les.','Libreta de fiado: deudas, pagos, plazos, compras, recibos, avisos, bloqueo, sin conexión. Los datos están en tu teléfono: haz copias.']))],
+['🤝',p(['المساعدة والدعم','Help and support','Aide','Ayuda']),()=>info(p(['المساعدة والدعم','Help and support','Aide','Ayuda']),`<a href="https://github.com/baissatedjeddine" target="_blank" style="color:var(--main)">GitHub: baissatedjeddine</a>`)],
+['🚪',p(['تسجيل الخروج','Sign out','Déconnexion','Cerrar sesión']),()=>{if(!me.pw)return alert(p(['أنشئ حسابًا بكلمة مرور أولًا','Create a password account first','Créez d’abord un compte','Crea primero una cuenta']));location.reload()}]];
+const fillHub=()=>{if(!$('h1')||$('hub').querySelector('.more'))return;items().forEach(([i,t,f,seller])=>{if(seller&&me.role=='buyer')return;const b=document.createElement('button');b.className='more';b.textContent=i+' '+t;b.onclick=f;$('hub').append(b)})};
+new MutationObserver(fillHub).observe($('hub'),{childList:true});
 })();
 </script>
 </body>
