@@ -159,7 +159,7 @@ $('add').onclick=()=>{
   $('s').onclick=()=>{
     const name=$('n').value.trim();
     if(!name)return alert(T('noname'));
-    const c={id:Date.now(),name,phone:$('p').value.trim(),due:'',ops:[]};
+    const c={id:Date.now(),name,phone:$('p').value.trim(),due:'',ops:[]};$('n').value='';
     data.push(c);save();show(c);
   };
 };
@@ -177,7 +177,7 @@ function show(c){
   <small style="margin-top:8px">${T('date')}</small><input id="d" type="date" value="${c.due}">
   <div class="row"><button class="ok" id="plus">${T('add')}</button><button id="minus">${T('pay')}</button></div>
   <div class="row">${['+','-','*','/'].map(k=>`<button class="k">${k}</button>`).join('')}</div>
-  <ul>${c.ops.slice().reverse().map(o=>`<li><span>${o.f?['إسقاط','Forgiven','Annulé','Perdonado'][L.indexOf(lang)]:o.v>0?T('debt'):T('paid')} <small>${o.t}</small></span><b>${money(Math.abs(o.v))}</b></li>`).join('')}</ul>
+  <ul>${c.ops.slice().reverse().map(o=>`<li><span>${o.f?['إسقاط','Forgiven','Annulé','Perdonado'][L.indexOf(lang)]:o.v>0?T('debt'):T('paid')} <small>${o.t}</small>${(o.items||[]).map(x=>`<small style="color:var(--ink)">• ${esc(x.n)}${x.g?' ('+esc(x.g)+')':''}: ${x.q} × ${money(x.p)}</small>`).join('')}</span><b>${money(Math.abs(o.v))}</b></li>`).join('')}</ul>
   <div class="row"><button id="cal">🔔 ${['تذكير في التقويم','Calendar reminder','Rappel agenda','Recordatorio'][L.indexOf(lang)]}</button></div>
   <div class="row"><button class="ok" id="st">${T('send')}</button></div>
   <div class="row">${phone?`<button id="wa">${T('wa')}</button>`:''}<button id="del">${T('del')}</button></div>`);
@@ -425,7 +425,7 @@ $('o1').onclick=()=>f.click();$('o2').onclick=()=>$('cam').click();
 $('o3').onclick=()=>{me.name=$('mn').value.trim()||me.name;me.photo='';saveMe();show();$('opts').hidden=true}});
 })();
 </script>
-<style>#dlg #s,#dlg #ms{display:none}</style>
+
 <script>
 (()=>{
 const d=$('dlg'),v=id=>d.querySelector('#'+id);
