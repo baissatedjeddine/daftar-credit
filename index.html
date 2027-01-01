@@ -115,6 +115,8 @@ const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(data))}catch(e){aler
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const balance=c=>Math.round(c.ops.reduce((s,o)=>s+o.v,0)*1000)/1000;
 const today=()=>new Date().toLocaleDateString('en-CA');
+const clock=()=>new Date().toTimeString().slice(0,5);
+const hm=x=>/^\d\d:\d\d$/.test(x)?x:'';
 let cur='DZD';
 try{cur=localStorage.getItem('daftar-cur')||cur}catch(e){}
 const LOC={ar:'ar-DZ',en:'en',fr:'fr',es:'es'};
@@ -133,12 +135,12 @@ $('list').innerHTML=mine.map((x,i)=>({x,i})).filter(({x})=>(x.s+x.p).includes(q)
 function addStatement(){
 sheet(`<h3>${T('addst')}</h3><input id="code" placeholder="${T('paste')}"><div class="row"><button class="ok" id="go">${T('addst')}</button></div>`);
 $('go').onclick=()=>{let x;try{const o=JSON.parse(decodeURIComponent(escape(atob($('code').value.match(/DK1:([A-Za-z0-9+\/=]+)/)[1]))));
-x={s:String(o.s),p:String(o.p||''),b:Number(o.b),c:/^[A-Z]{3}$/.test(o.c)?o.c:'DZD',due:String(o.due||''),at:String(o.at),ops:o.ops.map(p=>({v:Number(p.v),t:String(p.t)}))};if(!x.s||!Number.isFinite(x.b))throw 0}catch(e){return alert(T('nocode'))}
+x={s:String(o.s),p:String(o.p||''),b:Number(o.b),c:/^[A-Z]{3}$/.test(o.c)?o.c:'DZD',due:String(o.due||''),at:String(o.at),ops:o.ops.map(p=>({v:Number(p.v),t:String(p.t),h:hm(p.h)}))};if(!x.s||!Number.isFinite(x.b))throw 0}catch(e){return alert(T('nocode'))}
 mine=mine.filter(m=>m.s+m.p!=x.s+x.p);mine.push(x);try{localStorage.setItem('daftar-mine',JSON.stringify(mine))}catch(e){alert(T('fail'))}render();$('dlg').close()}}
-function showMine(x){sheet(`<h3>${esc(x.s)}: ${money(x.b,x.c)}</h3><small>${esc(x.p)}</small>${x.due?`<small>${T('due')}${esc(x.due)}</small>`:''}<ul>${x.ops.slice().reverse().map(o=>`<li><span>${o.v>0?T('debt'):T('paid')} <small>${esc(o.t)}</small></span><b>${money(Math.abs(o.v),x.c)}</b></li>`).join('')}</ul>`)}
+function showMine(x){sheet(`<h3>${esc(x.s)}: ${money(x.b,x.c)}</h3><small>${esc(x.p)}</small>${x.due?`<small>${T('due')}${esc(x.due)}</small>`:''}<ul>${x.ops.slice().reverse().map(o=>`<li><span>${o.v>0?T('debt'):T('paid')} <small>${esc(o.t)}${o.h?' • '+o.h:''}</small></span><b>${money(Math.abs(o.v),x.c)}</b></li>`).join('')}</ul>`)}
 function sendStatement(c,phone){
 if(!me.name)return alert(T('needname'));
-const o={s:me.name,p:me.phone,b:balance(c),c:cur,due:c.due,at:today(),ops:c.ops.slice(-15).map(o=>({v:o.v,t:o.t}))};
+const o={s:me.name,p:me.phone,b:balance(c),c:cur,due:c.due,at:today(),ops:c.ops.slice(-15).map(o=>({v:o.v,t:o.t,h:o.h}))};
 const text=`${me.name} ⇦ ${c.name}\n💰 ${money(balance(c))}${c.due?'\n📅 '+T('due')+c.due.split('-').reverse().join('/'):''}\n\nDK1:`+btoa(unescape(encodeURIComponent(JSON.stringify(o))));
 window.open(`https://wa.me/${phone}?text=${encodeURIComponent(text)}`)}
 function render(){
@@ -177,7 +179,7 @@ function show(c){
   <small style="margin-top:8px">${T('date')}</small><input id="d" type="date" value="${c.due}">
   <div class="row"><button class="ok" id="plus">${T('add')}</button><button id="minus">${T('pay')}</button></div>
   <div class="row">${['+','-','*','/'].map(k=>`<button class="k">${k}</button>`).join('')}</div>
-  <ul>${c.ops.slice().reverse().map(o=>`<li><span>${o.f?['إسقاط','Forgiven','Annulé','Perdonado'][L.indexOf(lang)]:o.v>0?T('debt'):T('paid')} <small>${o.t}</small>${(o.items||[]).map(x=>`<small style="color:var(--ink)">• ${esc(x.n)}${x.g?' ('+esc(x.g)+')':''}: ${x.q} × ${money(x.p)}</small>`).join('')}</span><b>${money(Math.abs(o.v))}</b></li>`).join('')}</ul>
+  <ul>${c.ops.slice().reverse().map(o=>`<li><span>${o.f?['إسقاط','Forgiven','Annulé','Perdonado'][L.indexOf(lang)]:o.v>0?T('debt'):T('paid')} <small>${o.t}${o.h?' • '+o.h:''}</small>${(o.items||[]).map(x=>`<small style="color:var(--ink)">• ${esc(x.n)}${x.g?' ('+esc(x.g)+')':''}: ${x.q} × ${money(x.p)}</small>`).join('')}</span><b>${money(Math.abs(o.v))}</b></li>`).join('')}</ul>
   <div class="row"><button id="cal">🔔 ${['تذكير في التقويم','Calendar reminder','Rappel agenda','Recordatorio'][L.indexOf(lang)]}</button></div>
   <div class="row"><button class="ok" id="st">${T('send')}</button></div>
   <div class="row">${phone?`<button id="wa">${T('wa')}</button>`:''}<button id="del">${T('del')}</button></div>`);
@@ -187,7 +189,7 @@ function show(c){
     const v=calc($('a').value);
     if(!(v>0&&v<1e9))return alert(T('bad'));
     if(sign<0&&v>balance(c))return alert(T('over'));
-    c.ops.push({v:v*sign,t:today()});c.due=$('d').value;save();show(c);
+    c.ops.push({v:v*sign,t:today(),h:clock()});c.due=$('d').value;save();show(c);
   };
   $('plus').onclick=()=>add(1);
   $('minus').onclick=()=>add(-1);
@@ -209,7 +211,7 @@ $('list').onclick=e=>{const m=e.target.closest('[data-m]');if(m)return showMine(
 $('exp').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(data)],{type:'application/json'}));a.download='daftar-'+today()+'.json';a.click()};
 $('imp').onclick=()=>$('file').click();
 $('file').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
-let list;try{list=JSON.parse(await f.text()).map(c=>({id:Number(c.id),name:String(c.name),phone:String(c.phone||''),due:/^\d{4}-\d\d-\d\d$/.test(c.due)?c.due:'',deleted:!!c.deleted,pin:!!c.pin,share:/^[a-f0-9]{32}$/.test(c.share)?c.share:undefined,ops:c.ops.map(o=>({items:Array.isArray(o.items)?o.items.map(x=>({n:String(x.n),q:Number(x.q)||0,p:Number(x.p)||0,g:String(x.g||'')})):undefined,f:!!o.f,v:Number(o.v)||0,t:/^\d{4}-\d\d-\d\d$/.test(o.t)?o.t:''}))}))}catch(x){return alert(T('badfile'))}
+let list;try{list=JSON.parse(await f.text()).map(c=>({id:Number(c.id),name:String(c.name),phone:String(c.phone||''),due:/^\d{4}-\d\d-\d\d$/.test(c.due)?c.due:'',deleted:!!c.deleted,pin:!!c.pin,share:/^[a-f0-9]{32}$/.test(c.share)?c.share:undefined,ops:c.ops.map(o=>({items:Array.isArray(o.items)?o.items.map(x=>({n:String(x.n),q:Number(x.q)||0,p:Number(x.p)||0,g:String(x.g||'')})):undefined,f:!!o.f,h:hm(o.h),v:Number(o.v)||0,t:/^\d{4}-\d\d-\d\d$/.test(o.t)?o.t:''}))}))}catch(x){return alert(T('badfile'))}
 if(confirm(T('ask'))){data=list;save()}};
 $('rSeller').onclick=()=>{me.role='seller';saveMe()};
 $('rBuyer').onclick=()=>{me.role='buyer';saveMe()};
@@ -319,8 +321,8 @@ const draw=()=>{$('cart').innerHTML=cart.map((x,i)=>`<li data-i="${i}"><span>${e
 const num=id=>Number($(id).value.replace(',','.'));
 $('ln').onclick=()=>{const n=$('it').value.trim(),q=num('qt'),pr=num('pr');if(!n||!(q>0)||!(pr>0))return alert(T('bad'));cart.push({n,q,p:pr,g:tr(CAT[$('cat').value][0])});remember($('cat').value,n);fill();$('it').value=$('pr').value='';$('qt').value=1;draw()};
 $('cart').onclick=e=>{const l=e.target.closest('li');if(l){cart.splice(l.dataset.i,1);draw()}};
-$('rec').onclick=()=>{if(!cart.length)return;c.ops.push({v:total(),t:today(),items:cart});save();show(c)}}
-function receipt(c){const rows=c.ops.flatMap(o=>o.items?o.items.map(x=>[`${x.g?x.g+' • ':''}${x.n} : ${x.q} × ${money(x.p)}`,money(x.q*x.p)]):[[`${o.f?'✓':T(o.v>0?'debt':'paid')} ${o.t}`,money(Math.abs(o.v))]]);
+$('rec').onclick=()=>{if(!cart.length)return;c.ops.push({v:total(),t:today(),h:clock(),items:cart});save();show(c)}}
+function receipt(c){const rows=c.ops.flatMap(o=>o.items?[[`🕒 ${o.t} ${o.h||''}`,''],...o.items.map(x=>[`${o.t} ${o.h||''} • ${x.g?x.g+' • ':''}${x.n} : ${x.q} × ${money(x.p)}`,money(x.q*x.p)])]:[[`${o.f?'✓':T(o.v>0?'debt':'paid')} ${o.t} ${o.h||''}`,money(Math.abs(o.v))]]);
 const cv=document.createElement('canvas');cv.width=720;cv.height=400+rows.length*46;const g=cv.getContext('2d'),r=lang=='ar';g.fillStyle='#fff';g.fillRect(0,0,720,cv.height);g.fillStyle='#10261d';g.direction=r?'rtl':'ltr';
 const line=(a,b,y,s=26)=>{g.font=s+'px Tajawal,sans-serif';g.textAlign=r?'right':'left';g.fillText(a,r?680:40,y,450);g.textAlign=r?'left':'right';g.fillText(b,r?40:680,y,190)};
 line(me.name||'Credit',today(),70,36);line(c.name,c.phone,125,32);line(c.due?T('due')+c.due.split('-').reverse().join('/'):'','',170);rows.forEach((x,i)=>line(x[0],x[1],240+i*46));line('='.repeat(30),'',260+rows.length*46);line(c.name,money(balance(c)),330+rows.length*46,40);return cv}
@@ -406,7 +408,7 @@ $('list').addEventListener('click',e=>{const b=e.target.closest('[data-id]');if(
 bar.onclick=e=>{const a=e.target.closest('button')?.dataset.a;if(!a)return;const list=picked();
 if(a=='all'){document.querySelectorAll('#list [data-id]').forEach(b=>sel.add(b.dataset.id));return mark()}
 if(a=='del'){if(!confirm(T('confirm')+' ('+list.length+')'))return;list.forEach(c=>c.deleted=true)}
-if(a=='forgive'){if(!confirm(p(['إسقاط دين المحددين نهائيًا؟','Forgive the selected debts?','Annuler les dettes choisies ?','¿Perdonar las deudas elegidas?'])+' ('+list.length+')'))return;list.forEach(c=>{const v=balance(c);if(v>0)c.ops.push({v:-v,t:today(),f:true})})}
+if(a=='forgive'){if(!confirm(p(['إسقاط دين المحددين نهائيًا؟','Forgive the selected debts?','Annuler les dettes choisies ?','¿Perdonar las deudas elegidas?'])+' ('+list.length+')'))return;list.forEach(c=>{const v=balance(c);if(v>0)c.ops.push({v:-v,t:today(),h:clock(),f:true})})}
 if(a=='pin'){const on=!list.every(c=>c.pin);list.forEach(c=>c.pin=on)}
 sel.clear();bar.hidden=true;a=='x'?render():save()};
 for(const id of ['nHome','nCalc','nSearch','nMe'])$(id).addEventListener('click',()=>{sel.clear();mark()});
@@ -532,7 +534,7 @@ $('lk').textContent='📤 WhatsApp';$('lk').onclick=()=>window.open('https://wa.
 const store=()=>{try{localStorage.setItem('daftar-mine',JSON.stringify(mine))}catch(e){}};
 const notify=body=>{if(window.Notification&&Notification.permission=='granted')navigator.serviceWorker?.ready.then(r=>r.showNotification('Credit',{body,icon:'icon-192.png'}));else alert(body)};
 async function read(k){const{S2,ref}=await db(),s=await S2.getDoc(ref(k));if(!s.exists())throw{code:'not-found'};const o=JSON.parse(s.data().data);
-return{k,s:String(o.s),p:String(o.p||''),b:Number(o.b)||0,c:/^[A-Z]{3}$/.test(o.c)?o.c:'DZD',due:String(o.due||''),at:today(),ops:o.ops.map(x=>({v:Number(x.v)||0,t:String(x.t)}))}}
+return{k,s:String(o.s),p:String(o.p||''),b:Number(o.b)||0,c:/^[A-Z]{3}$/.test(o.c)?o.c:'DZD',due:String(o.due||''),at:today(),ops:o.ops.map(x=>({v:Number(x.v)||0,t:String(x.t),h:hm(x.h)}))}}
 let busy=false;
 async function watch(){if(me.role!='buyer'||busy)return;busy=true;
 for(const old of mine.filter(x=>x.k)){try{const n=await read(old.k);n.warned=old.warned;
@@ -552,5 +554,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)watch()});
 window.dfb?watch():addEventListener('dfb',watch,{once:true});
 })();
 </script>
+<style>nav{left:40px;right:40px;max-width:400px;padding:11px 6px}nav button{padding:14px 0}#add{bottom:calc(112px + env(safe-area-inset-bottom,0px))}body{padding-bottom:200px}</style>
+<style>nav{left:14px;right:14px;max-width:520px;padding:6px}nav button{padding:11px}#add{bottom:calc(92px + env(safe-area-inset-bottom,0px))}body{padding-bottom:180px}</style>
 </body>
 </html>
