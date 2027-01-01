@@ -82,7 +82,7 @@ photo:['صورة الحساب','Account photo','Photo du compte','Foto de la cue
 soon:['سترى ديونك لدى الباعة هنا بعد إضافة تسجيل الدخول والمزامنة.','Your debts with sellers will appear here once login and sync are added.','Vos dettes apparaîtront ici après l’ajout de la connexion et de la synchronisation.','Tus deudas aparecerán aquí cuando se añadan el acceso y la sincronización.']});
 let me={role:'',name:'',phone:'',photo:''};
 try{Object.assign(me,JSON.parse(localStorage.getItem('daftar-me')))}catch(e){}
-const saveMe=()=>{try{localStorage.setItem('daftar-me',JSON.stringify(me))}catch(e){alert(T('fail'))}paint();render()};
+const saveMe=()=>{try{localStorage.setItem('daftar-me',JSON.stringify(me))}catch(e){alert(T('fail'))}paint();render();dispatchEvent(new Event('daftar-saved'))};
 function paint(){
 $('welcome').hidden=!!me.role;$('setup').hidden=!me.role||!!me.country;fillSetup();$('wh').textContent=T('hi');$('wd').textContent=T('about');
 $('rSeller').innerHTML='<span>🏪</span>'+T('seller');$('rBuyer').innerHTML='<span>🛍️</span>'+T('buyer');
@@ -496,12 +496,14 @@ let ref=null,S2=null,timer=0,failed='';
 const label=()=>'☁️ '+(failed?p(['تعذر النسخ السحابي','Cloud backup failed','Échec de la sauvegarde','Falló la copia'])+' ('+failed+')':ref&&get('daftar-synced')?p(['آخر نسخ سحابي: ','Last cloud backup: ','Dernière sauvegarde : ','Última copia: '])+get('daftar-synced'):p(['النسخ السحابي: سجّل بحساب Google','Cloud backup: sign in with Google','Sauvegarde : connectez Google','Copia: entra con Google']));
 const show=()=>{const b=$('cl');if(b)b.textContent=label()};
 const fail=e=>{failed=e.code||'offline';show()};
-async function push(){if(!ref)return;try{await S2.setDoc(ref,{data:JSON.stringify(data),mine:get('daftar-mine')||'[]',updated:Date.now()});failed='';put('daftar-synced',new Date().toLocaleString(LOC[lang]));show()}catch(e){fail(e)}}
+async function push(){if(!ref)return;try{await S2.setDoc(ref,{data:JSON.stringify(data),mine:get('daftar-mine')||'[]',me:JSON.stringify({name:me.name,phone:me.phone,photo:me.photo,at:me.at||0}),updated:Date.now()});failed='';put('daftar-synced',new Date().toLocaleString(LOC[lang]));show()}catch(e){fail(e)}}
 /* pull and merge first, so an empty phone never overwrites the cloud */
 async function start(user){ref=null;if(!user||user.uid!=me.guid)return show();
 try{S2=window.dstore||await import('https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-lite.js');
 const r=S2.doc(S2.getFirestore(window.dfb.auth.app),'users',user.uid),snap=await S2.getDoc(r);
-if(snap.exists()){const c=snap.data(),all=new Map(JSON.parse(c.data||'[]').map(x=>[x.id,x]));
+if(snap.exists()){const c=snap.data(),pr=JSON.parse(c.me||'null');
+if(pr&&(pr.at||0)>=(me.at||0)){me.name=String(pr.name||me.name);me.phone=String(pr.phone||me.phone);if(/^(data:image\/[a-z]+;base64,[A-Za-z0-9+\/=]+|https:\/\/[^"'()\s]+)$/.test(pr.photo))me.photo=pr.photo;me.at=pr.at||0;saveMe()}
+const all=new Map(JSON.parse(c.data||'[]').map(x=>[x.id,x]));
 data.forEach(x=>{const o=all.get(x.id);if(!o||x.ops.length>=o.ops.length)all.set(x.id,x)});data=[...all.values()];
 if(!mine.length){mine=JSON.parse(c.mine||'[]');put('daftar-mine',JSON.stringify(mine))}}
 ref=r;failed='';save()}catch(e){fail(e)}}
@@ -556,5 +558,9 @@ window.dfb?watch():addEventListener('dfb',watch,{once:true});
 </script>
 <style>nav{left:40px;right:40px;max-width:400px;padding:11px 6px}nav button{padding:14px 0}#add{bottom:calc(112px + env(safe-area-inset-bottom,0px))}body{padding-bottom:200px}</style>
 <style>nav{left:14px;right:14px;max-width:520px;padding:6px}nav button{padding:11px}#add{bottom:calc(92px + env(safe-area-inset-bottom,0px))}body{padding-bottom:180px}</style>
+<script>
+(()=>{const stamp=()=>{me.at=Date.now()};
+for(const ev of ['input','change','click'])$('dlg').addEventListener(ev,e=>{const id=e.target.closest('[id]')?.id;if(ev=='click'?id=='o3':['mn','mp','mf','cam'].includes(id))stamp()},true);})();
+</script>
 </body>
 </html>
