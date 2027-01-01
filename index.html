@@ -275,13 +275,42 @@ const slides=[['👋',['مرحبًا','Welcome','Bienvenue','Bienvenido'],['ود
 ['👆',['قفل بالبصمة','Fingerprint lock','Verrou à empreinte','Bloqueo por huella'],['أو برمز وكلمة مرور.','Or a PIN or password.','Ou code et mot de passe.','O PIN y contraseña.']]];
 let n=0;
 function intro(){const o=el('<div class="over"></div>');const draw=()=>{const s=slides[n];o.innerHTML=`<div class="art">${s[0]}</div><h1>${t(s[1])}</h1><p>${t(s[2])}</p><div class="dots">${slides.map((_,i)=>i==n?'●':'○').join('')}</div><button>${n<slides.length-1?t(['التالي','Next','Suivant','Siguiente']):t(['ابدأ','Start','Commencer','Empezar'])}</button>`;o.querySelector('button').onclick=()=>{if(n<slides.length-1){n++;draw()}else{put('daftar-intro2',1);o.remove();auth()}}};draw()}
-const hash=async s=>[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s)))].map(b=>b.toString(16).padStart(2,'0')).join('');
-function auth(){const has=!!me.pw;const o=el(`<div class="over"><div class="glass"><h2>${has?t(['تسجيل الدخول','Sign in','Connexion','Iniciar sesión']):t(['إنشاء حساب','Create account','Créer un compte','Crear cuenta'])}</h2>
-<input id="au" placeholder="${t(['اسم المستخدم','Username','Nom d’utilisateur','Usuario'])}"><input id="ap" type="password" placeholder="${t(['كلمة المرور','Password','Mot de passe','Contraseña'])}"><button id="ag">${t(['دخول','Enter','Entrer','Entrar'])}</button>
-<button class="link" id="ax">${has?t(['نسيت كلمة المرور','Forgot password','Mot de passe oublié','Olvidé la contraseña']):t(['المتابعة بدون حساب','Continue without account','Continuer sans compte','Seguir sin cuenta'])}</button></div></div>`);
-$('ag').onclick=async()=>{const u=$('au').value.trim(),p=$('ap').value;if(!u||p.length<4)return alert(t(['اكتب اسمًا وكلمة مرور من 4 خانات على الأقل','Enter a name and a 4+ character password','Nom et mot de passe (4 caractères min.)','Usuario y contraseña (mín. 4)']));
-const h=await hash(u+':'+p);if(has&&h!=me.pw)return alert(t(['بيانات خاطئة','Wrong details','Identifiants incorrects','Datos incorrectos']));me.pw=h;if(!me.name)me.name=u;saveMe();o.remove()};
-$('ax').onclick=()=>{if(has){if(!confirm(t(['إلغاء كلمة المرور؟ تبقى بياناتك.','Remove password? Your data stays.','Supprimer le mot de passe ? Les données restent.','¿Quitar la contraseña? Los datos quedan.'])))return;me.pw='';saveMe()}o.remove()}}
+const V='https://www.gstatic.com/firebasejs/10.12.2/';
+const out=()=>{try{return sessionStorage.getItem('daftar-out')}catch(e){return null}};
+const fail=c=>{const e=new Error(c);e.code=c;throw e};
+async function fs(){if(!window.dfb)fail('offline');const S=window.dstore||await import(V+'firebase-firestore-lite.js');const db=S.getFirestore(window.dfb.auth.app);return{S,ref:n=>S.doc(db,'usernames',n)}}
+const uname=v=>{const n=v.trim().toLowerCase();if(!/^[\p{L}\p{N}_.]{3,30}$/u.test(n))fail('bad-username');return n};
+async function find(n){const{S,ref}=await fs(),s=await S.getDoc(ref(n));return s.exists()?s.data():null}
+async function claim(n,user){const old=await find(n);if(old){if(old.uid!=user.uid)fail('taken');return}const{S,ref}=await fs();await S.setDoc(ref(n),{uid:user.uid,email:user.email})}
+const why=e=>{const m={'offline':['تحقق من الإنترنت ثم حاول مجددًا','Check your connection and try again'],'bad-username':['اسم المستخدم من 3 إلى 30 حرفًا أو رقمًا، بدون فراغات','Username: 3–30 letters or digits, no spaces'],'taken':['اسم المستخدم محجوز','Username is taken'],'mismatch':['كلمتا المرور غير متطابقتين','Passwords do not match'],'weak':['كلمة المرور 6 خانات على الأقل','Password needs 6+ characters'],'bad-email':['اكتب بريدًا صحيحًا','Enter a valid email'],'auth/invalid-email':['البريد غير صحيح','Invalid email'],'auth/email-already-in-use':['هذا البريد له حساب، سجّل الدخول','This email already has an account'],'auth/invalid-credential':['بيانات الدخول خاطئة','Wrong sign-in details'],'other-account':['هذا ليس الحساب المرتبط بالتطبيق','This is not the linked account']}[e.code];return m?m[lang=='ar'?0:1]:'✗ '+(e.code||e.message)};
+function screen(html){document.querySelector('.over.acc')?.remove();return el('<div class="over acc" style="overflow:auto;justify-content:safe center"><div class="glass">'+html+'</div></div>')}
+const input=(id,type,text)=>`<input id="${id}" type="${type}" placeholder="${t(text)}" autocapitalize="off" style="margin-top:10px">`;
+const main=(id,text)=>`<button id="${id}" style="width:100%;margin-top:12px;background:#0095f6;color:#fff;font-weight:800">${t(text)}</button>`;
+const link=(id,text)=>`<button id="${id}" style="width:100%;margin-top:8px;background:none;color:#0095f6">${t(text)}</button>`;
+const gbtn=`<button id="hg" style="width:100%;margin-top:12px;background:#fff;color:#1f1f1f;border:1px solid #dadce0;font-weight:800"><b style="color:#4285f4">G</b> Google</button>`;
+const U=['اسم المستخدم','Username','Nom d’utilisateur','Usuario'],P=['كلمة المرور','Password','Mot de passe','Contraseña'],P2=['تأكيد كلمة المرور','Confirm password','Confirmer le mot de passe','Confirmar contraseña'],NEW=['إنشاء حساب','Create account','Créer un compte','Crear cuenta'],IN=['تسجيل الدخول','Sign in','Connexion','Iniciar sesión'];
+const on=(o,id,f)=>{const b=o.querySelector('#'+id);b.onclick=async()=>{b.disabled=true;try{await f()}catch(e){alert(why(e))}b.disabled=false}};
+const val=(o,id)=>o.querySelector('#'+id).value;
+const passwords=o=>{const p=val(o,'p1');if(p.length<6)fail('weak');if(p!=val(o,'p2'))fail('mismatch');return p};
+function check(user){if(me.guid&&me.guid!=user.uid)fail('other-account')}
+function done(user,name){check(user);me.guid=user.uid;me.email=user.email||'';me.name=me.name||name||user.displayName||'';me.photo=me.photo||user.photoURL||'';me.pw='';try{sessionStorage.removeItem('daftar-out')}catch(e){}saveMe();document.querySelector('.over.acc')?.remove();window.dsync?.()}
+async function google(){if(!window.dfb)fail('offline');const{u,auth}=window.dfb,g=new u.GoogleAuthProvider();g.setCustomParameters({prompt:'select_account'});const{user}=await u.signInWithPopup(auth,g);check(user);if(user.providerData.some(x=>x.providerId=='password'))return done(user);finish(user)}
+/* first Google sign-in: choose a username and password */
+function finish(user){const o=screen(`<h2>${t(['أكمل حسابك','Finish your account','Terminez votre compte','Completa tu cuenta'])}</h2><p dir="ltr">${esc(user.email)}</p>${input('un','text',U)}${input('p1','password',P)}${input('p2','password',P2)}${main('go',NEW)}`);
+on(o,'go',async()=>{const n=uname(val(o,'un')),p=passwords(o),{u}=window.dfb;await claim(n,user);await u.linkWithCredential(user,u.EmailAuthProvider.credential(user.email,p));done(user,n)})}
+const GUEST=['المتابعة بدون حساب','Continue without account','Continuer sans compte','Seguir sin cuenta'];
+const guest=o=>{o.querySelector('#gu').onclick=()=>o.remove()};
+function signup(){const o=screen(`<h2>${t(NEW)}</h2>${input('un','text',U)}${input('em','email',['البريد (Gmail)','Email (Gmail)','E-mail (Gmail)','Correo (Gmail)'])}${input('p1','password',P)}${input('p2','password',P2)}${main('go',NEW)}${gbtn}${link('bk',IN)}${link('gu',GUEST)}`);guest(o);
+on(o,'go',async()=>{const n=uname(val(o,'un')),email=val(o,'em').trim(),p=passwords(o);if(!/^\S+@\S+\.\S+$/.test(email))fail('bad-email');if(!window.dfb)fail('offline');if(await find(n))fail('taken');
+const{u,auth}=window.dfb,{user}=await u.createUserWithEmailAndPassword(auth,email,p);try{check(user);await claim(n,user)}catch(e){await user.delete();throw e}
+auth.languageCode=lang;try{await u.sendEmailVerification(user);alert(t(['أرسلنا رسالة تأكيد إلى بريدك، وتفقد البريد المزعج','We sent a confirmation email. Check spam too','E-mail de confirmation envoyé','Te enviamos un correo de confirmación']))}catch(e){alert(why(e))}done(user,n)});
+on(o,'hg',google);on(o,'bk',async()=>login())}
+function login(){const o=screen(`<h2>${t(IN)}</h2>${input('id','text',['اسم المستخدم أو البريد','Username or email','Identifiant ou e-mail','Usuario o correo'])}${input('p1','password',P)}${main('go',IN)}${link('fg',['نسيت كلمة المرور','Forgot password','Mot de passe oublié','Olvidé la contraseña'])}${gbtn}<p style="margin:14px 0 0">${t(['ليس لديك حساب؟','No account yet?','Pas de compte ?','¿No tienes cuenta?'])}</p>${link('nw',NEW)}${link('gu',GUEST)}`);guest(o);
+const email=async()=>{const v=val(o,'id').trim();if(v.includes('@'))return v;const n=uname(v);const r=await find(n);if(!r)fail('auth/invalid-credential');return r.email};
+on(o,'go',async()=>{if(!window.dfb)fail('offline');const{u,auth}=window.dfb,{user}=await u.signInWithEmailAndPassword(auth,await email(),val(o,'p1'));done(user)});
+on(o,'fg',async()=>{if(!window.dfb)fail('offline');await window.dfb.u.sendPasswordResetEmail(window.dfb.auth,await email());alert(t(['أرسلنا رابط إعادة التعيين إلى بريدك','Reset link sent to your email','Lien envoyé par e-mail','Enlace enviado a tu correo']))});
+on(o,'hg',google);on(o,'nw',async()=>signup())}
+function auth(){if(me.guid&&!out())return;login()}
 function theme(){const c=get('daftar-color'),m=get('daftar-mode'),r=document.documentElement;if(c)r.style.setProperty('--main',c);if(m)r.dataset.theme=m;else delete r.dataset.theme}
 const hub=el('<div id="hub" hidden></div>');
 const show=(id,on)=>{const b=$('box');$('dlg').insertBefore(b,$('dlg').lastElementChild);b.className=on;b.hidden=false};
@@ -458,7 +487,13 @@ const items=()=>[
 ['💾',T('exp'),()=>$('exp').click(),1],['📥',T('imp'),()=>$('imp').click(),1],['🗑️',T('trash'),()=>$('trashBtn').click(),1],
 ['ℹ️',p(['حول التطبيق','About','À propos','Acerca de']),()=>info('Credit',p(['دفتر الديون للتجار وزبائنهم.<br>• ديون ودفعات ومواعيد سداد<br>• مشتريات بمجموع تلقائي<br>• وصل صورة وPDF<br>• تذكير واتساب والتقويم<br>• قفل برمز أو بصمة<br>• يعمل بدون إنترنت<br>• البيانات محفوظة على هاتفك فقط، فاحفظ نسخة منها دوريًا.','A credit book for shopkeepers and customers: debts, payments, due dates, purchases, receipts, reminders, lock, offline. Data stays on your phone, so back it up regularly.','Carnet de crédit : dettes, paiements, échéances, achats, reçus, rappels, verrou, hors ligne. Les données restent sur votre téléphone : sauvegardez-les.','Libreta de fiado: deudas, pagos, plazos, compras, recibos, avisos, bloqueo, sin conexión. Los datos están en tu teléfono: haz copias.']))],
 ['🤝',p(['المساعدة والدعم','Help and support','Aide','Ayuda']),()=>info(p(['المساعدة والدعم','Help and support','Aide','Ayuda']),`<a href="mailto:baissatedjeddine@gmail.com" target="_blank" rel="noopener" dir="ltr" style="display:block;color:inherit;text-decoration:none;background:var(--soft);border-radius:99px;padding:8px 16px;margin-top:8px">✉️ baissatedjeddine@gmail.com</a><a href="https://wa.me/213798724892" target="_blank" rel="noopener" dir="ltr" style="display:block;color:inherit;text-decoration:none;background:var(--soft);border-radius:99px;padding:8px 16px;margin-top:8px">💬 WhatsApp: +213798724892</a><a href="https://instagram.com/baissa_tadjeddine" target="_blank" rel="noopener" dir="ltr" style="display:block;color:inherit;text-decoration:none;background:var(--soft);border-radius:99px;padding:8px 16px;margin-top:8px">📸 Instagram: baissa_tadjeddine</a><a href="https://www.facebook.com/search/top?q=baissa%20tadjeddine" target="_blank" rel="noopener" dir="ltr" style="display:block;color:inherit;text-decoration:none;background:var(--soft);border-radius:99px;padding:8px 16px;margin-top:8px">👤 Facebook: baissa tadjeddine</a>`)],
-['🚪',p(['تسجيل الخروج','Sign out','Déconnexion','Cerrar sesión']),()=>{if(!me.pw&&!me.guid)return alert(p(['أنشئ حسابًا بكلمة مرور أولًا','Create a password account first','Créez d’abord un compte','Crea primero una cuenta']));try{sessionStorage.setItem('daftar-out','1')}catch(e){}location.reload()}]];
+['🚪',p(['تسجيل الخروج','Sign out','Déconnexion','Cerrar sesión']),()=>signOutNow()]];
+async function signOutNow(){if(!me.pw&&!me.guid)return alert(p(['أنشئ حسابًا بكلمة مرور أولًا','Create a password account first','Créez d’abord un compte','Crea primero una cuenta']));
+if(me.guid){if(!window.dflush||!await window.dflush())return alert(p(['تعذر حفظ نسخة سحابية، لذلك لم يتم الخروج حتى لا تضيع بياناتك. تحقق من الإنترنت.','Cloud backup failed, so you were not signed out to protect your data. Check your connection.','Sauvegarde impossible : déconnexion annulée. Vérifiez la connexion.','No se pudo guardar la copia: no se cerró la sesión. Revisa la conexión.']));
+try{await window.dfb.u.signOut(window.dfb.auth)}catch(e){return alert('✗ '+(e.code||e.message))}
+Object.assign(me,{name:'',phone:'',photo:'',email:'',guid:'',pw:'',at:0});data=[];mine=[];$('dlg').innerHTML='';
+try{Object.keys(localStorage).filter(k=>k.startsWith('daftar-')&&!['daftar-lang','daftar-intro2','daftar-mode','daftar-color','daftar-cur'].includes(k)).forEach(k=>localStorage.removeItem(k));localStorage.setItem('daftar-me',JSON.stringify(me))}catch(e){}}
+try{sessionStorage.setItem('daftar-out','1')}catch(e){}location.reload()}
 const fillHub=()=>{if(!$('h1')||$('hub').querySelector('.more'))return;items().forEach(([i,t,f,seller])=>{if(seller&&me.role=='buyer')return;const b=document.createElement('button');b.className='more';b.textContent=i+' '+t;b.onclick=f;$('hub').append(b)})};
 new MutationObserver(fillHub).observe($('hub'),{childList:true});
 })();
@@ -473,17 +508,17 @@ const load=()=>Promise.all([import(V+'firebase-app.js'),import(V+'firebase-auth.
 load();
 async function google(){
 if(!fb){load();return alert(p(['تحقق من الإنترنت ثم اضغط مرة أخرى','Check your connection and tap again','Vérifiez la connexion et réessayez','Revisa la conexión e inténtalo']))}
-try{const{user}=await fb.u.signInWithPopup(fb.auth,new fb.u.GoogleAuthProvider());
+try{const gp=new fb.u.GoogleAuthProvider();gp.setCustomParameters({prompt:'select_account'});const{user}=await fb.u.signInWithPopup(fb.auth,gp);
 if(me.guid&&me.guid!=user.uid)return alert(p(['هذا ليس الحساب المرتبط بالتطبيق','This is not the linked account','Ce n’est pas le compte lié','No es la cuenta vinculada']));
 me.guid=user.uid;me.email=user.email||me.email;me.name=me.name||user.displayName||'';me.photo=me.photo||user.photoURL||'';saveMe();
 try{sessionStorage.removeItem('daftar-out')}catch(e){}
-document.querySelectorAll('.over').forEach(o=>{if(o.querySelector('#ag'))o.remove()});alert('✓ '+user.email)}
+document.querySelectorAll('.over').forEach(o=>{if(o.querySelector('#ag,#gs,#hg'))o.remove()});alert(p(['✓ تم تسجيل الدخول بنجاح: ','✓ Signed in: ','✓ Connecté : ','✓ Sesión iniciada: '])+user.email)}
 catch(e){alert(p(['لم يتم الدخول: ','Sign-in failed: ','Échec : ','Error: '])+(e.code||e.message))}}
 const out=()=>{try{return sessionStorage.getItem('daftar-out')}catch(e){return null}};
 function check(){const g=document.querySelector('.over .glass');if(!g||g.querySelector('#gg'))return;
 if(me.guid&&!me.pw&&!out())return g.closest('.over').remove();
-if(me.pw&&!me.guid)return;
-g.insertAdjacentHTML('beforeend','<button id="gg"><b>G</b> '+p(['المتابعة بحساب Google','Continue with Google','Continuer avec Google','Continuar con Google'])+'</button>');g.querySelector('#gg').onclick=google}
+}
+window.dgoogle=google;
 new MutationObserver(check).observe(document.body,{childList:true});check();
 new MutationObserver(()=>{if(!$('h1')||$('gl'))return;const b=document.createElement('button');b.id='gl';b.innerHTML='<b>G</b> '+(me.guid?'✓ '+esc(me.email||''):p(['ربط حساب Google','Link Google account','Lier un compte Google','Vincular Google']));b.onclick=google;$('hub').append(b)}).observe($('hub'),{childList:true});
 })();
@@ -507,6 +542,8 @@ const all=new Map(JSON.parse(c.data||'[]').map(x=>[x.id,x]));
 data.forEach(x=>{const o=all.get(x.id);if(!o||x.ops.length>=o.ops.length)all.set(x.id,x)});data=[...all.values()];
 if(!mine.length){mine=JSON.parse(c.mine||'[]');put('daftar-mine',JSON.stringify(mine))}}
 ref=r;failed='';save()}catch(e){fail(e)}}
+window.dsync=()=>start(window.dfb.auth.currentUser);
+window.dflush=async()=>{if(!ref&&window.dfb)await start(window.dfb.auth.currentUser);if(!ref)return false;clearTimeout(timer);await push();return !failed};
 const listen=()=>window.dfb.u.onAuthStateChanged(window.dfb.auth,u=>setTimeout(()=>start(u),300));
 window.dfb?listen():addEventListener('dfb',listen,{once:true});
 addEventListener('daftar-saved',()=>{clearTimeout(timer);timer=setTimeout(push,1500)});
